@@ -75,7 +75,7 @@ export function CustomersAdmin({ client, tenantId }: { client: SupabaseClient; t
         .order("created_at", { ascending: false })
         .limit(1000),
       client.from("website_briefs").select("id, reference, email, name, business_name, stage, route, created_at, updated_at").order("created_at", { ascending: false }).limit(1000),
-      client.from("enquiries").select("id, reference, kind, name, email, company, topic, created_at").order("created_at", { ascending: false }).limit(1000),
+      client.from("enquiries").select("id, reference, kind, name, email, company, topic, body, created_at").order("created_at", { ascending: false }).limit(1000),
       client.from("website_subscription_payments").select("subscription_id, amount_pence, paid_at").order("paid_at", { ascending: false }).limit(1000),
       client.from("website_subscription_events").select("subscription_id, kind, reason, created_at").order("created_at", { ascending: false }).limit(500),
     ]).then(([subs, briefs, enquiries, payments, events]) => {
@@ -259,6 +259,7 @@ function Profile({ client, tenantId, customer: c, payments, events }: { client: 
                     <span className="timeline__when">{date(t.at)}</span>
                     <span className="timeline__what">{t.title}</span>
                     {t.detail && <span className="timeline__detail">{t.detail}</span>}
+                    {t.message && <p className="timeline__message">{t.message}</p>}
                   </li>
                 ))}
               </ol>

@@ -26,7 +26,7 @@ export type SubRow = {
   created_at: string;
 };
 export type BriefRow = { id: string; reference: string; email: string; name: string | null; business_name: string | null; stage: string; route?: string | null; created_at: string; updated_at?: string | null };
-export type EnquiryRow = { id: string; reference: string; kind: string; name: string; email: string; company?: string | null; topic: string | null; created_at: string };
+export type EnquiryRow = { id: string; reference: string; kind: string; name: string; email: string; company?: string | null; topic: string | null; body?: string | null; created_at: string };
 
 export type CustomerState = "overdue" | "active" | "ending" | "awaiting_payment" | "lead" | "ended";
 export const STATE_LABEL: Record<CustomerState, string> = {
@@ -165,7 +165,7 @@ export function viewCustomers(all: Customer[], opts: { filter: CustomerFilter; s
   );
 }
 
-export type TimelineItem = { at: string; title: string; detail: string };
+export type TimelineItem = { at: string; title: string; detail: string; message?: string };
 
 /** Everything that has happened with a customer, newest first, from the records we already keep. */
 export function customerTimeline(
@@ -175,7 +175,7 @@ export function customerTimeline(
   const pounds = (pence: number) => `£${(pence / 100).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
   const refOf = (id: string) => c.subscriptions.find((s) => s.id === id)?.reference ?? "";
   const items: TimelineItem[] = [
-    ...c.enquiries.map((e) => ({ at: e.created_at, title: e.kind === "contact" ? "Sent a message" : "Asked for a website", detail: [e.reference, e.topic].filter(Boolean).join(" · ") })),
+    ...c.enquiries.map((e) => ({ at: e.created_at, title: e.kind === "contact" ? "Sent a message" : "Asked for a website", detail: [e.reference, e.topic].filter(Boolean).join(" · "), message: e.body?.trim() || undefined })),
     ...c.briefs.map((b) => ({ at: b.created_at, title: "Website started", detail: [b.business_name, b.reference].filter(Boolean).join(" · ") })),
     ...c.subscriptions.map((s) => ({ at: s.created_at, title: "Payment link created", detail: `${s.package_name} · ${s.reference}` })),
     ...c.subscriptions.filter((s) => s.first_payment_at).map((s) => ({ at: s.first_payment_at as string, title: "Plan started", detail: `${s.package_name} · ${s.reference}` })),

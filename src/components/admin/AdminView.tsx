@@ -14,7 +14,7 @@ import { Confirmation } from "@/components/account/Confirmation";
 import { sendQueuedEmails } from "@/lib/notify-client";
 
 type Membership = { tenant_id: string; role: "owner" | "admin" | "staff" };
-type Enquiry = { id: string; reference: string; kind: string; name: string; email: string; topic: string | null; created_at: string; answers: unknown; handled_at: string | null };
+type Enquiry = { id: string; reference: string; kind: string; name: string; email: string; topic: string | null; body: string | null; created_at: string; answers: unknown; handled_at: string | null };
 type QuoteRow = { id: string; reference: string; status: string; created_at: string; expires_at: string | null; quote_versions: { version: number; range_high_pence: number; range_low_pence: number }[] };
 type OrderRow = { id: string; business_name: string; project_type: string; stage: string; created_at: string };
 type ApprovalRow = {
@@ -188,7 +188,7 @@ export function EnquiriesTable({ client }: { client: SupabaseClient }) {
   useEffect(() => {
     client
       .from("enquiries")
-      .select("id, reference, kind, name, email, topic, created_at, answers, handled_at")
+      .select("id, reference, kind, name, email, topic, body, created_at, answers, handled_at")
       .order("created_at", { ascending: false })
       .limit(500)
       .then(({ data, error: err }) => {
@@ -247,6 +247,7 @@ export function EnquiriesTable({ client }: { client: SupabaseClient }) {
                 <span className="inbox-card__date">{when.format(new Date(r.created_at))}</span>
               </div>
               <p className="inbox-card__meta">{enquiryType(r)} · {r.reference}</p>
+              {r.body?.trim() && <p className="inbox-card__message">{r.body.trim()}</p>}
               <a className="inbox-card__email" href={`mailto:${r.email}`}>{r.email}</a>
               <div className="inbox-card__actions">
                 {(r.answers as { type?: string } | null)?.type === "website" ? <a href="#subscriptions" className="btn btn--secondary btn--sm">Create a payment link</a> : r.kind === "brief" && r.answers ? <QuoteFromBrief client={client} enquiryId={r.id} /> : <a href={`mailto:${r.email}`} className="btn btn--secondary btn--sm">Reply by email</a>}

@@ -17445,3 +17445,16 @@ body:has(.dash-header) {
   text-transform: uppercase;
   color: color-mix(in srgb, var(--color-accent) 85%, black);
 }
+
+/* The customer's own words, shown in the Inbox card and under their activity. */
+.inbox-card__message,
+.timeline__message {
+  margin: 4px 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 12px;
+  background: #f5f0e8;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
