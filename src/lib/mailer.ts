@@ -7,6 +7,7 @@ import "server-only";
  * piece of visitor input is escaped there, and staff alerts are sent as plain text only.
  */
 import { renderEmailHtml } from "./email-layout";
+import { ENQUIRY_REPLY_TO } from "./enquiry-ack";
 import { isProductionMail, isReservedRecipient } from "./mail-guard";
 
 /** One @, a local part, and a host with a dot. Enough to drop blanks and junk; Resend still checks the rest. */
@@ -83,7 +84,8 @@ export async function sendEmail(
       body: JSON.stringify({
         from: config.from,
         to: deliverable,
-        reply_to: message.replyTo,
+        // A customer who replies to one of our emails reaches the business inbox, whatever the sender address is.
+        reply_to: message.replyTo ?? (message.internal ? undefined : ENQUIRY_REPLY_TO),
         subject: message.subject,
         text: message.text,
         ...(html ? { html } : {}),

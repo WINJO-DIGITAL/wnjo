@@ -71,6 +71,27 @@ describe("sendEmail", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("sends customer emails with replies going to the business inbox", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await sendEmail({ apiKey: "key", from }, { to: "customer@example.co.uk", subject: "Your website is waiting", text: "Hello" });
+    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(body.reply_to).toBe("hello@winjodigital.co.uk");
+  });
+
+  it("keeps a given reply address, and leaves staff alerts without a default", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await sendEmail({ apiKey: "key", from }, { to: "hello@winjodigital.co.uk", subject: "New enquiry", text: "Hi", replyTo: "visitor@example.co.uk", internal: true });
+    await sendEmail({ apiKey: "key", from }, { to: "hello@winjodigital.co.uk", subject: "Payment alert", text: "Hi", internal: true });
+    const first = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    const second = JSON.parse((fetchMock.mock.calls[1] as unknown as [string, { body: string }])[1].body);
+    expect(first.reply_to).toBe("visitor@example.co.uk");
+    expect(second.reply_to).toBeUndefined();
+  });
+
   it("sends one address in a single Resend call", async () => {
     vi.stubEnv("VERCEL_ENV", "preview");
     const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
