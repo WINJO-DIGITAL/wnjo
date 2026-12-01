@@ -1,31 +1,36 @@
 /**
- * The customer portal shows a website's progress as five plain steps, with the full twelve-stage path one tap away.
- * Pure, so the mapping and the "what do I do next" wording are tested.
+ * The customer portal shows a website's progress as four plain steps. Pure, so the mapping and the "what do I do
+ * next" wording are tested.
+ *
+ *   Submitted  ->  Being made  ->  Ready to review  ->  Live
+ *
+ * Payment sits inside "Submitted" (it is the thing to do there), and a customer asking for changes goes back to
+ * "Being made", then on to "Ready to review" again.
  */
 import type { Route, Stage } from "./build-journey";
 
 export const PORTAL_STEPS = [
-  { id: "brief", label: "Brief" },
-  { id: "payment", label: "Payment" },
-  { id: "build", label: "Build" },
-  { id: "review", label: "Review" },
-  { id: "launch", label: "Launch" },
+  { id: "submitted", label: "Submitted" },
+  { id: "making", label: "Being made" },
+  { id: "review", label: "Ready to review" },
+  { id: "live", label: "Live" },
 ] as const;
 
 const STEP_OF: Partial<Record<Stage, number>> = {
   brief_received: 0,
   reviewing: 0,
   proposal: 0,
-  awaiting_payment: 1,
-  specification: 2,
-  building: 2,
-  preview: 3,
-  changes: 3,
-  approval: 4,
+  awaiting_payment: 0,
+  specification: 1,
+  building: 1,
+  changes: 1,
+  preview: 2,
+  // The customer has said yes and the website is about to go live.
+  approval: 3,
 };
 
 /**
- * Which of the five steps a website is on (0 to 4), or 5 once it is live. A website that is on hold or closed keeps
+ * Which of the four steps a website is on (0 to 3), or 4 once it is live. A website that is on hold or closed keeps
  * the step it had reached, passed in as `lastOnPath`.
  */
 export function portalStepIndex(stage: Stage, lastOnPath?: Stage | null): number {
@@ -40,8 +45,7 @@ export type NextStep = {
   body: string;
   /** True when the customer has something to do. Drives the emphasis, never the wording. */
   action: boolean;
-  /** Which tab holds the thing to do. */
-  tab: "overview" | "changes" | null;
+  /** The label of the button that takes them to it, when there is one. */
   cta: string | null;
 };
 
@@ -49,33 +53,61 @@ export type NextStep = {
 export function nextStepFor(input: { stage: Stage; route: Route; proposalSent: boolean }): NextStep {
   const { stage, route, proposalSent } = input;
   if (proposalSent) {
-    return { title: "Review your proposal", body: "Accepting doesn't charge you.", action: true, tab: "overview", cta: "Review proposal" };
+    return { title: "Review your proposal", body: "Accepting doesn't charge you.", action: true, cta: "Review proposal" };
   }
   switch (stage) {
     case "awaiting_payment":
       return route === "proposal"
-        ? { title: "Pay your deposit", body: "Then we start your build.", action: true, tab: "overview", cta: "Pay now" }
-        : { title: "Complete your payment", body: "We emailed you a secure payment link. Check your inbox.", action: true, tab: null, cta: null };
+        ? { title: "Pay your deposit", body: "Then we start making your website.", action: true, cta: "Pay now" }
+        : { title: "Complete your payment", body: "We emailed you a secure payment link. Check your inbox.", action: true, cta: null };
     case "preview":
-      return { title: "Your preview is ready", body: "Look it over and tell us what to change.", action: true, tab: "changes", cta: "Review preview" };
+      return { title: "Your website is ready to review", body: "Have a look, then tell us if you're happy with it.", action: true, cta: null };
     case "live":
-      return { title: "Your website is live", body: "Thank you for choosing WINJO DIGITAL.", action: false, tab: null, cta: null };
+      return { title: "Your website is live", body: "Thank you for choosing WINJO DIGITAL.", action: false, cta: null };
     case "on_hold":
-      return { title: "On hold", body: "We'll be in touch.", action: false, tab: null, cta: null };
+      return { title: "On hold", body: "We'll be in touch.", action: false, cta: null };
     case "closed":
-      return { title: "This brief is closed", body: "Get in touch if that's a surprise.", action: false, tab: null, cta: null };
+      return { title: "This brief is closed", body: "Get in touch if that's a surprise.", action: false, cta: null };
     case "changes":
-      return { title: "Making your changes", body: "Nothing needed from you.", action: false, tab: null, cta: null };
+      return { title: "We're making your changes", body: "We'll email you when it's ready to look at again.", action: false, cta: null };
     case "approval":
-      return { title: "Final checks", body: "Our team is checking before launch.", action: false, tab: null, cta: null };
+      return { title: "Approved, going live", body: "We'll let you know as soon as it's live.", action: false, cta: null };
     case "brief_received":
-      return { title: "We have your brief", body: "Nothing needed from you.", action: false, tab: null, cta: null };
     case "reviewing":
-      return { title: "We're reviewing your brief", body: "Nothing needed from you.", action: false, tab: null, cta: null };
     case "proposal":
-      return { title: "Your proposal is being prepared", body: "Nothing needed from you.", action: false, tab: null, cta: null };
+      return { title: "We have your details", body: "Nothing needed from you.", action: false, cta: null };
     case "specification":
     case "building":
-      return { title: "We're building your website", body: "Nothing needed from you.", action: false, tab: null, cta: null };
+      return { title: "We're making your website", body: "We'll email you when it's ready to review.", action: false, cta: null };
+  }
+}
+
+/** The plain status staff see on the Websites list, in the order a website moves through them. */
+export const STAFF_STATUSES = ["New", "Waiting for payment", "To make", "With customer", "Changes asked for", "Customer happy", "Live", "On hold", "Closed"] as const;
+export type StaffStatus = (typeof STAFF_STATUSES)[number];
+
+export function staffStatus(stage: Stage): StaffStatus {
+  switch (stage) {
+    case "brief_received":
+    case "reviewing":
+    case "proposal":
+      return "New";
+    case "awaiting_payment":
+      return "Waiting for payment";
+    case "specification":
+    case "building":
+      return "To make";
+    case "preview":
+      return "With customer";
+    case "changes":
+      return "Changes asked for";
+    case "approval":
+      return "Customer happy";
+    case "live":
+      return "Live";
+    case "on_hold":
+      return "On hold";
+    case "closed":
+      return "Closed";
   }
 }

@@ -31,7 +31,7 @@ const call = (body: Record<string, unknown>) =>
   POST(new Request("https://winjo.test/api/briefs/domain", { method: "POST", headers: { authorization: "Bearer x" }, body: JSON.stringify({ briefId: BRIEF, ...body }) }) as never);
 
 beforeEach(() => {
-  state.brief = { id: BRIEF, tenant_id: "t1", email: "Owner@Shop.co.uk", stage: "preview" };
+  state.brief = { id: BRIEF, tenant_id: "t1", email: "Owner@Shop.co.uk", stage: "approval" };
   state.updates = [];
   state.events = [];
 });
@@ -57,12 +57,12 @@ describe("the website address answer", () => {
   });
 
   it("is not found for someone else's website", async () => {
-    state.brief = { id: BRIEF, tenant_id: "t1", email: "other@shop.co.uk", stage: "preview" };
+    state.brief = { id: BRIEF, tenant_id: "t1", email: "other@shop.co.uk", stage: "approval" };
     expect((await call({ choice: "help" })).status).toBe(404);
     expect(state.updates).toEqual([]);
   });
 
-  it("is not accepted before a preview exists", async () => {
+  it("is not accepted until the customer has said they are happy", async () => {
     state.brief = { id: BRIEF, tenant_id: "t1", email: "owner@shop.co.uk", stage: "specification" };
     expect((await call({ choice: "help" })).status).toBe(409);
     expect(state.updates).toEqual([]);

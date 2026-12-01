@@ -2,13 +2,12 @@
 
 import { HANDOVER_CHECKLIST } from "@/lib/handover-pack";
 import { openFileTab } from "@/lib/open-tab";
+import { PORTAL_STEPS, STAFF_STATUSES, portalStepIndex, staffStatus, type StaffStatus } from "@/lib/portal-steps";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  STAGES,
   staffStageLabel,
   APPROVALS,
-  APPROVAL_ORDER,
   PROPOSAL_STATUSES,
   approvalState,
   stagePath,
@@ -143,7 +142,7 @@ export function BuildsAdmin({ client }: { client: SupabaseClient }) {
   const [rows, setRows] = useState<BriefRow[] | null>(null);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<string | null>(briefFromHash);
-  const [stageFilter, setStageFilter] = useState<Stage | "all">("all");
+  const [stageFilter, setStageFilter] = useState<StaffStatus | "all">("all");
   useEffect(() => {
     const sync = () => setSelected(briefFromHash());
     window.addEventListener("hashchange", sync);
@@ -195,20 +194,20 @@ export function BuildsAdmin({ client }: { client: SupabaseClient }) {
 
   const current = rows.find((r) => r.id === selected) ?? null;
   const openBrief = (id: string) => openBriefHash(id, selected);
-  const stages = (Object.keys(STAGES) as Stage[]).filter((stage) => rows.some((row) => row.stage === stage));
-  const listed = stageFilter === "all" ? rows : rows.filter((row) => row.stage === stageFilter);
+  const statuses = STAFF_STATUSES.filter((status) => rows.some((row) => staffStatus(row.stage) === status));
+  const listed = stageFilter === "all" ? rows : rows.filter((row) => staffStatus(row.stage) === stageFilter);
   return (
     <div className={current ? "builds builds--open stack" : "builds stack"} style={{ "--stack": "var(--space-6)", minWidth: 0 } as React.CSSProperties}>
       <div className="builds__browse stack" style={{ "--stack": "var(--space-6)" } as React.CSSProperties}>
       <BuildModeSwitch client={client} />
-      {stages.length > 1 && (
+      {statuses.length > 1 && (
         <label className="website-filter">
-          <span className="website-filter__label">Stage</span>
-          <select className="website-filter__select" value={stageFilter} onChange={(e) => setStageFilter(e.target.value as Stage | "all")}>
+          <span className="website-filter__label">Show</span>
+          <select className="website-filter__select" value={stageFilter} onChange={(e) => setStageFilter(e.target.value as StaffStatus | "all")}>
             <option value="all">All websites ({rows.length})</option>
-            {stages.map((stage) => (
-              <option key={stage} value={stage}>
-                {staffStageLabel(stage)} ({rows.filter((row) => row.stage === stage).length})
+            {statuses.map((status) => (
+              <option key={status} value={status}>
+                {status} ({rows.filter((row) => staffStatus(row.stage) === status).length})
               </option>
             ))}
           </select>
@@ -220,7 +219,7 @@ export function BuildsAdmin({ client }: { client: SupabaseClient }) {
             <button type="button" className="website-card" aria-expanded={r.id === selected} onClick={() => openBrief(r.id)}>
               <span className="website-card__top">
                 <span className="website-card__name">{r.business_name || r.name}</span>
-                <span className="website-card__stage">{staffStageLabel(r.stage)}</span>
+                <span className="website-card__stage">{staffStatus(r.stage)}</span>
               </span>
               <span className="website-card__meta">
                 {r.route === "proposal" ? "Bespoke" : r.figures.package}
@@ -244,7 +243,7 @@ export function BuildsAdmin({ client }: { client: SupabaseClient }) {
       {current && (
         <div id="brief-detail" ref={detailRef}>
           <button type="button" className="arrow-link builds__back" onClick={() => { window.location.hash = "builds"; }}>
-            ← All websites
+            All websites
           </button>
           <BriefDetail key={current.id} client={client} row={current} call={call} onChanged={load} />
         </div>
@@ -253,11 +252,10 @@ export function BuildsAdmin({ client }: { client: SupabaseClient }) {
   );
 }
 
-type DetailTab = "work" | "brief" | "approvals" | "history";
+type DetailTab = "work" | "brief" | "history";
 const DETAIL_TABS: { id: DetailTab; label: string }[] = [
   { id: "work", label: "Work" },
   { id: "brief", label: "Brief" },
-  { id: "approvals", label: "Approvals" },
   { id: "history", label: "History" },
 ];
 
@@ -459,7 +457,6 @@ function BriefDetail({ client, row, call, onChanged }: { client: SupabaseClient;
   };
 
   const state = approvalState(approvals);
-  const pending = APPROVAL_ORDER.filter((k) => state[k] === "pending").length;
   const b = row.brief;
   const path = stagePath(row.route);
   const accepted = proposals.find((p) => p.status === "accepted");
@@ -481,7 +478,6 @@ function BriefDetail({ client, row, call, onChanged }: { client: SupabaseClient;
         {DETAIL_TABS.map((t) => (
           <button key={t.id} type="button" role="tab" id={`btab-${row.id}-${t.id}`} aria-selected={tab === t.id} aria-controls={`bpanel-${row.id}`} className="tabs__tab" onClick={() => setTab(t.id)}>
             {t.label}
-            {t.id === "approvals" && pending > 0 && ["preview", "changes", "approval", "live"].includes(row.stage) && <span className="tabs__count">{pending}</span>}
           </button>
         ))}
       </div>
@@ -581,7 +577,7 @@ function BriefDetail({ client, row, call, onChanged }: { client: SupabaseClient;
 
         {tab === "work" && (
         <div className="stack" style={{ "--stack": "var(--space-5)" } as React.CSSProperties}>
-          <StageControl row={row} path={path} busy={busy} onMove={(stage, note) => act({ action: "stage", stage, note }, `Moved to ${staffStageLabel(stage)}.`)} />
+          <StaffNext row={row} />
 
           {row.stage === "awaiting_payment" && (
             <div>
@@ -595,7 +591,7 @@ function BriefDetail({ client, row, call, onChanged }: { client: SupabaseClient;
               </p>
               <button
                 type="button"
-                className="btn btn--secondary"
+                className="btn btn--primary"
                 disabled={busy || (row.route === "proposal" && !accepted)}
                 onClick={() =>
                   void act({ action: "create", enquiryReference: row.reference, sendEmail: true }, "Payment link created and emailed.", "/api/admin/subscriptions")
@@ -605,6 +601,9 @@ function BriefDetail({ client, row, call, onChanged }: { client: SupabaseClient;
               </button>
             </div>
           )}
+
+          {/* What the customer asked to change comes first, so the fix is the next thing you do. */}
+          <RevisionsPanel revisions={revisions} busy={busy} act={act} />
 
           <HandBuilt row={row} call={call} onChanged={onChanged} />
 
@@ -622,8 +621,6 @@ function BriefDetail({ client, row, call, onChanged }: { client: SupabaseClient;
 
           {AI_CONTROLS_ON && <AiPanel client={client} row={row} revisions={revisions} call={call} onChanged={onChanged} />}
 
-          <RevisionsPanel revisions={revisions} busy={busy} act={act} />
-
           {row.route === "proposal" && (
             <ProposalPanel key={proposals.map((p) => `${p.id}:${p.status}`).join()} proposals={proposals} busy={busy} act={act} />
           )}
@@ -633,13 +630,15 @@ function BriefDetail({ client, row, call, onChanged }: { client: SupabaseClient;
           )}
 
           <details className="build-more">
-            <summary>Expected date</summary>
-            <ExpectedDate key={`${row.id}:${row.expected_by ?? ""}`} row={row} busy={busy} act={act} />
+            <summary>More</summary>
+            <div className="stack" style={{ "--stack": "var(--space-5)" } as React.CSSProperties}>
+              <StageControl row={row} path={path} busy={busy} onMove={(stage, note) => act({ action: "stage", stage, note }, `Moved to ${staffStageLabel(stage)}.`)} />
+              <ExpectedDate key={`${row.id}:${row.expected_by ?? ""}`} row={row} busy={busy} act={act} />
+            </div>
           </details>
         </div>
         )}
 
-        {tab === "approvals" && <ApprovalsPanel state={state} approvals={approvals} busy={busy} act={act} />}
         {tab === "history" && <History events={events} busy={busy} act={act} />}
       </div>
     </section>
@@ -692,7 +691,7 @@ function HandoverPanel({ row, busy, act, onPack }: { row: BriefRow; busy: boolea
 }
 
 /** The stages where a website is being checked or is live: the address can be attached from the preview on. */
-const GO_LIVE_STAGES: Stage[] = ["preview", "changes", "approval", "live"];
+const GO_LIVE_STAGES: Stage[] = ["approval", "live"];
 
 /**
  * The one place to put a website live. It shows what is settled, takes the website's address, and gives one button.
@@ -766,6 +765,44 @@ function GoLivePanel({
   );
 }
 
+/** Where a website is, in the same four steps the customer sees, with the one thing to do next. */
+function StaffNext({ row }: { row: BriefRow }) {
+  const step = portalStepIndex(row.stage);
+  const say: Partial<Record<Stage, { title: string; body: string }>> = {
+    brief_received: { title: "New brief", body: "Read the brief, then send the payment link." },
+    reviewing: { title: "New brief", body: "Read the brief, then send the payment link." },
+    proposal: { title: "Prepare the proposal", body: "Write it up and send it to the customer." },
+    awaiting_payment: { title: "Waiting for payment", body: "Send the payment link. You can start once it is paid." },
+    specification: { title: "Make the website", body: "Copy the brief, build it, then paste the preview address and send it to the customer." },
+    building: { title: "Make the website", body: "Copy the brief, build it, then paste the preview address and send it to the customer." },
+    preview: { title: "With the customer", body: "Waiting for them to say yes, or ask for changes." },
+    changes: { title: "Changes asked for", body: "Make the changes below, then send the new address." },
+    approval: { title: "The customer is happy", body: "Check it, remove the password, then press Go live." },
+    live: { title: "Live", body: "Nothing more to do." },
+    on_hold: { title: "On hold", body: "Move it on again under More when you are ready." },
+    closed: { title: "Closed", body: "Nothing more to do." },
+  };
+  const now = say[row.stage] ?? { title: staffStageLabel(row.stage), body: "" };
+  return (
+    <div className="stack" style={{ "--stack": "var(--space-3)" } as React.CSSProperties}>
+      <ol className="steps4" aria-label={`Step ${Math.min(step + 1, PORTAL_STEPS.length)} of ${PORTAL_STEPS.length}`}>
+        {PORTAL_STEPS.map((s, i) => (
+          <li key={s.id} className={i < step || step >= PORTAL_STEPS.length ? "is-done" : i === step ? "is-current" : undefined} aria-current={i === step ? "step" : undefined}>
+            <span className="steps4__bar" />
+            <span className="steps4__label">{s.label}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="next-step next-step--action">
+        <div>
+          <p className="next-step__title">{now.title}</p>
+          {now.body && <p className="next-step__body">{now.body}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StageControl({ row, path, busy, onMove }: { row: BriefRow; path: Stage[]; busy: boolean; onMove: (s: Stage, note: string) => void }) {
   const [target, setTarget] = useState<Stage>(row.stage);
   const [note, setNote] = useState("");
@@ -803,68 +840,6 @@ function StageControl({ row, path, busy, onMove }: { row: BriefRow; path: Stage[
   );
 }
 
-function ApprovalsPanel({
-  state,
-  approvals,
-  busy,
-  act,
-}: {
-  state: ReturnType<typeof approvalState>;
-  approvals: Approval[];
-  busy: boolean;
-  act: (p: Record<string, unknown>, done: string) => Promise<boolean>;
-}) {
-  const [notes, setNotes] = useState<Partial<Record<ApprovalKind, string>>>({});
-  // One sign-off is open at a time: the first that is still waiting.
-  const [open, setOpen] = useState<ApprovalKind | null>(() => APPROVAL_ORDER.find((k) => state[k] === "pending") ?? null);
-  const decide = async (kind: ApprovalKind, decision: "approved" | "rejected") => {
-    const ok = await act({ action: "approve", kind, decision, note: notes[kind] ?? "" }, `${APPROVALS[kind].label} ${decision}.`);
-    if (ok) setNotes((n) => ({ ...n, [kind]: "" }));
-  };
-  return (
-    <div>
-      <p className="admin-label">Approvals before launch</p>
-      <ul className="build-approvals" role="list">
-        {APPROVAL_ORDER.map((kind) => {
-          const latest = approvals.find((a) => a.kind === kind);
-          return (
-            <li key={kind} className={`build-approval build-approval--${state[kind]}`}>
-              <button type="button" className="build-approval__head build-approval__toggle" aria-expanded={open === kind} onClick={() => setOpen(open === kind ? null : kind)}>
-                <strong>{APPROVALS[kind].label}</strong>
-                <span className="build-approval__state">{state[kind] === "pending" ? "Pending" : state[kind] === "approved" ? "Approved" : "Rejected"}</span>
-              </button>
-              <p className="acct-meta">
-                {latest
-                  ? `${latest.decided_by_email} · ${when.format(new Date(latest.created_at))}${latest.note ? ` · ${latest.note}` : ""}`
-                  : APPROVALS[kind].hint}
-              </p>
-              {open === kind && (
-              <div className="build-row">
-                <input
-                  className="acct-input"
-                  placeholder="Note (needed to reject)"
-                  maxLength={2000}
-                  value={notes[kind] ?? ""}
-                  onChange={(e) => setNotes((n) => ({ ...n, [kind]: e.target.value }))}
-                  aria-label={`${APPROVALS[kind].label} note`}
-                />
-                <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => void decide(kind, "approved")}>
-                  Approve
-                </button>
-                <button type="button" className="btn btn--secondary" disabled={busy || !(notes[kind] ?? "").trim()} onClick={() => void decide(kind, "rejected")}>
-                  Reject
-                </button>
-              </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-/** The changes the customer asked for on their preview: what they said, and where each one has got to. */
 function RevisionsPanel({ revisions, busy, act }: { revisions: RevisionRow[]; busy: boolean; act: (p: Record<string, unknown>, done: string) => Promise<boolean> }) {
   const [notes, setNotes] = useState<Record<string, string>>({});
   if (revisions.length === 0) return null;

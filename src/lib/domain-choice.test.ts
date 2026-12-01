@@ -34,12 +34,12 @@ describe("cleanDomainAnswer", () => {
 });
 
 describe("when the question is asked", () => {
-  it("is asked once the customer can see a preview", () => {
-    for (const stage of ["preview", "changes", "approval", "live"] as const) expect(askDomain(stage)).toBe(true);
+  it("is asked once the customer has said they are happy with their website", () => {
+    for (const stage of ["approval", "live"] as const) expect(askDomain(stage)).toBe(true);
   });
 
-  it("is not asked before a preview exists", () => {
-    for (const stage of ["brief_received", "reviewing", "awaiting_payment", "specification", "building"] as const) expect(askDomain(stage)).toBe(false);
+  it("is not asked while the customer is still deciding", () => {
+    for (const stage of ["brief_received", "reviewing", "awaiting_payment", "specification", "building", "preview", "changes"] as const) expect(askDomain(stage)).toBe(false);
   });
 
   it("uses the agreed wording", () => {

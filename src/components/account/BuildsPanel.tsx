@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { openFileTab } from "@/lib/open-tab";
 import { PORTAL_STEPS, nextStepFor, portalStepIndex } from "@/lib/portal-steps";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { STAGES, progressIndex, stagePath, type ProposalLine, type ProposalStatus, type Route, type Stage } from "@/lib/build-journey";
+import { stagePath, type ProposalLine, type ProposalStatus, type Route, type Stage } from "@/lib/build-journey";
 import type { RevisionRow } from "@/lib/build-revisions";
 import { balancePenceFor, proposalPayNowFor } from "@/lib/pay-now";
-import { GOALS, STYLES, cleanBrief, type WebsiteBrief } from "@/lib/website-brief";
+import { STYLES, cleanBrief, type WebsiteBrief } from "@/lib/website-brief";
 import type { Progress } from "@/lib/brief-progress";
 import { UNNAMED } from "@/lib/website-enquiry";
 import { BriefWizard, type WizardApi } from "./BriefWizard";
@@ -47,7 +47,6 @@ type Proposal = {
   one_off_pence: number;
 };
 
-const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const expectedFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 const money = (pence: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
 
@@ -152,22 +151,14 @@ function BuildCard({
 }) {
   const path = stagePath(brief.route);
   const lastOnPath = [...events].reverse().map((e) => e.detail.to).find((s): s is Stage => Boolean(s && path.includes(s)));
-  const here = progressIndex(brief.route, brief.stage, lastOnPath);
-  const reached = (s: Stage) => {
-    if (s === "brief_received") return brief.created_at;
-    return [...events].reverse().find((e) => e.detail.to === s)?.created_at ?? null;
-  };
-  const offPath = !path.includes(brief.stage);
   const style = brief.brief.style ? STYLES[brief.brief.style] : null;
-  const [tab, setTab] = useState<"overview" | "progress" | "changes">("overview");
-  const [allSteps, setAllSteps] = useState(false);
   // Set once the goals form is saved: the customer sees a confirmation before the page moves on.
   const [detailsSaved, setDetailsSaved] = useState(false);
   const step = portalStepIndex(brief.stage, lastOnPath);
   // A website paid for through the short checkout has no goals yet: ask for them before anything else.
   const needsDetails = brief.brief.goals.length === 0 && ["brief_received", "reviewing", "awaiting_payment", "specification"].includes(brief.stage);
   const next = needsDetails
-    ? { title: "Tell us about your website", body: "Your goals, pages and style. We start designing as soon as you send them.", action: true, tab: "overview" as const, cta: null }
+    ? { title: "Tell us about your website", body: "A few quick questions. We start making it as soon as you send them.", action: true, cta: null }
     : nextStepFor({ stage: brief.stage, route: brief.route, proposalSent: Boolean(proposal) });
   const showPay = brief.route === "proposal" && brief.stage === "awaiting_payment" && accepted;
   // A website bought outright: after the customer approves it, the rest of the price is due, then we hand it over.
@@ -175,11 +166,6 @@ function BuildCard({
   const showBalance = outright && ["approval", "live"].includes(brief.stage) && !brief.balance_paid_at;
   const canChange = ["preview", "changes", "approval", "live"].includes(brief.stage) || revisions.length > 0;
   const showPreview = ["preview", "changes", "approval"].includes(brief.stage);
-  const tabs = [
-    { id: "overview", label: "Overview" },
-    { id: "progress", label: "Progress" },
-    ...(canChange ? [{ id: "changes", label: "Changes" }] : []),
-  ] as const;
 
   return (
     <article className="acct-order build-card" aria-labelledby={`build-${brief.id}`}>
@@ -201,23 +187,29 @@ function BuildCard({
         </div>
       </div>
 
+      <ol className="steps4" aria-label={`Progress: ${step >= PORTAL_STEPS.length ? "complete" : `step ${step + 1} of ${PORTAL_STEPS.length}`}`}>
+        {PORTAL_STEPS.map((s, i) => (
+          <li key={s.id} className={i < step || step >= PORTAL_STEPS.length ? "is-done" : i === step ? "is-current" : undefined} aria-current={i === step ? "step" : undefined}>
+            <span className="steps4__bar" />
+            <span className="steps4__label">{s.label}</span>
+          </li>
+        ))}
+      </ol>
+
       <div className={`next-step${next.action ? " next-step--action" : ""}`}>
         <div>
-          <p className="next-step__label">Next step</p>
           <p className="next-step__title">{next.title}</p>
           <p className="next-step__body">{next.body}</p>
           {brief.expected_by && next.action === false && brief.stage !== "live" && brief.stage !== "closed" && (
             <p className="next-step__when">Expected by {expectedFormat.format(new Date(`${brief.expected_by}T12:00:00`))}</p>
           )}
         </div>
-        {next.action && next.tab && next.cta && (
+        {next.action && next.cta && (
           <button
             type="button"
             className="btn btn--primary"
             onClick={() => {
-              setTab(next.tab as "overview" | "changes");
-              // Already on this tab, so take the customer to the thing the button is about.
-              const target = proposal ? `proposal-${proposal.id}` : `panel-${brief.id}-${next.tab}`;
+              const target = proposal ? `proposal-${proposal.id}` : `panel-${brief.id}`;
               requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }));
             }}
           >
@@ -226,92 +218,35 @@ function BuildCard({
         )}
       </div>
 
-      <ol className="steps4" aria-label={`Progress: ${step >= PORTAL_STEPS.length ? "complete" : `step ${step + 1} of ${PORTAL_STEPS.length}`}`}>
-        {PORTAL_STEPS.map((s, i) => (
-          <li key={s.id} className={i < step ? "is-done" : i === step ? "is-current" : undefined} aria-current={i === step ? "step" : undefined}>
-            <span className="steps4__bar" />
-            <span className="steps4__label">{s.label}</span>
-          </li>
-        ))}
-      </ol>
+      <div id={`panel-${brief.id}`} className="tabs__panel">
+        {showPreview && <PreviewLink client={client} briefId={brief.id} />}
+        {canChange && <FeedbackCard client={client} briefId={brief.id} stage={brief.stage} revisions={revisions} onChanged={onChanged} />}
+        {needsDetails && !detailsSaved && (
+          <BriefDetailsCard client={client} briefId={brief.id} initial={brief.brief} name={brief.name} businessName={brief.business_name} bespoke={brief.route === "proposal"} onSaved={() => setDetailsSaved(true)} />
+        )}
+        {needsDetails && detailsSaved && <DetailsThanks name={brief.name} onContinue={onChanged} />}
+        {proposal && (
+          <div id={`proposal-${proposal.id}`}>
+            <ProposalCard client={client} proposal={proposal} mode={brief.figures.mode === "oneOff" ? "oneOff" : "monthly"} onChanged={onChanged} />
+          </div>
+        )}
+        {showPay && <PayCard client={client} briefId={brief.id} payNow={proposalPayNowFor(brief.figures.mode === "oneOff" ? "oneOff" : "monthly", accepted)} />}
+        {showBalance && accepted && <PayBalanceCard client={client} briefId={brief.id} pence={balancePenceFor(accepted.one_off_pence)} />}
+        {outright && brief.balance_paid_at && !brief.handed_over_at && (
+          <p className="build-card__meta">Your final payment is in. We&apos;re getting your website ready to hand over to you.</p>
+        )}
+        {askDomain(brief.stage) && <DomainCard client={client} briefId={brief.id} answer={brief.domain_choice ? { choice: brief.domain_choice, name: brief.domain_name } : null} onChanged={onChanged} />}
+        {outright && brief.handed_over_at && (
+          <>
+            <p className="build-card__meta">Your website has been handed over to you.</p>
+            <PackLink client={client} briefId={brief.id} />
+          </>
+        )}
+      </div>
 
       <p className="build-card__ask">
         <a href={`/account/help?about=${encodeURIComponent(brief.reference)}`}>Message us about this website</a>
       </p>
-
-      <div className="tabs" role="tablist" aria-label="Website sections">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`tab-${brief.id}-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls={`panel-${brief.id}-${t.id}`}
-            className="tabs__tab"
-            onClick={() => setTab(t.id as "overview" | "progress" | "changes")}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div role="tabpanel" id={`panel-${brief.id}-${tab}`} aria-labelledby={`tab-${brief.id}-${tab}`} className="tabs__panel">
-        {showPreview && tab !== "progress" && <PreviewLink client={client} briefId={brief.id} />}
-        {tab === "overview" && (
-          <>
-            {needsDetails && !detailsSaved && (
-              <BriefDetailsCard client={client} briefId={brief.id} initial={brief.brief} name={brief.name} businessName={brief.business_name} bespoke={brief.route === "proposal"} onSaved={() => setDetailsSaved(true)} />
-            )}
-            {needsDetails && detailsSaved && <DetailsThanks name={brief.name} onContinue={onChanged} />}
-            {proposal && (
-              <div id={`proposal-${proposal.id}`}>
-                <ProposalCard client={client} proposal={proposal} mode={brief.figures.mode === "oneOff" ? "oneOff" : "monthly"} onChanged={onChanged} />
-              </div>
-            )}
-            {showPay && <PayCard client={client} briefId={brief.id} payNow={proposalPayNowFor(brief.figures.mode === "oneOff" ? "oneOff" : "monthly", accepted)} />}
-            {showBalance && accepted && <PayBalanceCard client={client} briefId={brief.id} pence={balancePenceFor(accepted.one_off_pence)} />}
-            {outright && brief.balance_paid_at && !brief.handed_over_at && (
-              <p className="build-card__meta">Your final payment is in. We&apos;re getting your website ready to hand over to you.</p>
-            )}
-            {askDomain(brief.stage) && <DomainCard client={client} briefId={brief.id} answer={brief.domain_choice ? { choice: brief.domain_choice, name: brief.domain_name } : null} onChanged={onChanged} />}
-            {outright && brief.handed_over_at && (
-              <>
-                <p className="build-card__meta">Your website has been handed over to you.</p>
-                <PackLink client={client} briefId={brief.id} />
-              </>
-            )}
-            {!proposal && !showPay && brief.brief.goals.length > 0 && (
-              <p className="build-card__meta">Built for {brief.brief.goals.map((g) => GOALS[g]?.label).filter(Boolean).join(", ")}</p>
-            )}
-            {!proposal && !showPay && !needsDetails && brief.brief.goals.length === 0 && <p className="build-card__meta">Nothing to do here right now.</p>}
-          </>
-        )}
-        {tab === "progress" && (
-          <>
-            <p className="build-card__meta">{offPath ? STAGES[brief.stage].customer : STAGES[path[here]].customer}</p>
-            <button type="button" className="linkbtn" aria-expanded={allSteps} onClick={() => setAllSteps((v) => !v)}>
-              {allSteps ? "Hide all steps" : "See all steps"}
-            </button>
-            {allSteps && (
-              <ol className="build-timeline" role="list" aria-label="All steps">
-                {/* Website generation is a staff step; the customer sees the rest of the path. */}
-                {path.filter((s) => s !== "building").map((s) => {
-                  const i = path.indexOf(s);
-                  const at = i <= here ? reached(s) : null;
-                  return (
-                    <li key={s} className={i < here ? "is-done" : i === here ? "is-current" : undefined} aria-current={i === here ? "step" : undefined}>
-                      <span className="build-timeline__label">{STAGES[s].label}</span>
-                      {at && <span className="build-timeline__date">{day.format(new Date(at))}</span>}
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </>
-        )}
-        {tab === "changes" && <FeedbackCard client={client} briefId={brief.id} stage={brief.stage} revisions={revisions} onChanged={onChanged} />}
-      </div>
     </article>
   );
 }
@@ -486,8 +421,8 @@ function DomainCard({ client, briefId, answer, onChanged }: { client: SupabaseCl
   }
 
   return (
-    <fieldset className="build-card__meta">
-      <legend className="admin-label">{DOMAIN_COPY.heading}</legend>
+    <fieldset className="build-card__meta build-domain">
+      <legend className="build-domain__legend">{DOMAIN_COPY.heading}</legend>
       <p>{DOMAIN_COPY.question}</p>
       <label className="acct-check"><input type="radio" name={`domain-${briefId}`} checked={choice === "have"} onChange={() => setChoice("have")} /> {DOMAIN_COPY.yes}</label>
       <label className="acct-check"><input type="radio" name={`domain-${briefId}`} checked={choice === "help"} onChange={() => setChoice("help")} /> {DOMAIN_COPY.help}</label>

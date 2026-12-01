@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   const brief = data as { id: string; tenant_id: string; email: string; stage: Stage } | null;
   // Someone else's website looks exactly like a missing one.
   if (!brief || brief.email.toLowerCase() !== customer.email) return fail(404, "not_found");
-  if (!askDomain(brief.stage)) return fail(409, "We'll ask about your web address once your preview is ready.");
+  if (!askDomain(brief.stage)) return fail(409, "We'll ask about your web address once you've said you're happy with your website.");
 
   const cleaned = cleanDomainAnswer({ choice: body.choice, name: body.name });
   if (!cleaned.ok) return fail(422, cleaned.reason);

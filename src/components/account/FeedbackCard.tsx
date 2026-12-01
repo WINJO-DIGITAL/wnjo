@@ -29,7 +29,7 @@ export function FeedbackCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<number | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [approved, setApproved] = useState(false);
 
   const canAsk = stage === "preview" || stage === "changes";
@@ -68,77 +68,73 @@ export function FeedbackCard({
 
   const approve = async () => {
     const json = await send({ action: "approve_preview" });
-    setConfirming(false);
     if (!json) return;
     setApproved(true);
     onChanged();
   };
 
+  // "Not yet" opens the notes box. Once changes are being made, the box stays open so more can be added.
+  const showNotes = asking || stage === "changes";
+
   return (
     <div className="build-offer build-feedback">
-      <p className="build-card__meta">Your feedback</p>
-
-      {approved && <Confirmation title="Preview approved. We'll run our final checks and be in touch." />}
+      {approved && <Confirmation title="Thank you. We'll let you know as soon as your website is live." />}
 
       {canAsk && !approved && (
         <>
-          <p>
-            {stage === "preview"
-              ? "Look through your preview. Ask for changes, or approve it to send it for our final checks."
-              : "We're making the changes you asked for. You can add more below."}
-          </p>
-          <p className="build-card__meta">
-            {roundsLeft > 0
-              ? `${roundsLeft} of ${REVISION_ROUNDS_INCLUDED} ${roundsLeft === 1 ? "round" : "rounds"} of changes left`
-              : "You've used your included changes. Contact us if you'd like more."}
-          </p>
-          <label htmlFor={`feedback-${briefId}`} className="acct-label">
-            What would you like changed?
-          </label>
-          <textarea
-            id={`feedback-${briefId}`}
-            className="acct-input"
-            rows={3}
-            maxLength={REVISION_LIMITS.text}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setSent(null);
-            }}
-          />
-          {sent !== null && (
-            <p role="status" className="acct-meta">
-              Change {sent} sent. We&apos;ll update you here.
-            </p>
+          <p className="build-feedback__question">{stage === "preview" ? "Happy with it?" : "We're making your changes. Add anything else below."}</p>
+          {stage === "preview" && unfinished === 0 && !showNotes && (
+            <div className="btn-row">
+              <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void approve()}>
+                {busy ? "Sending…" : "Yes, I'm happy"}
+              </button>
+              <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => setAsking(true)}>
+                Not yet
+              </button>
+            </div>
+          )}
+          {showNotes && (
+            <>
+              <label htmlFor={`feedback-${briefId}`} className="acct-label">
+                What would you like changed?
+              </label>
+              <textarea
+                id={`feedback-${briefId}`}
+                className="acct-input"
+                rows={3}
+                maxLength={REVISION_LIMITS.text}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setSent(null);
+                }}
+              />
+              <p className="build-card__meta">
+                {roundsLeft > 0
+                  ? `${roundsLeft} of ${REVISION_ROUNDS_INCLUDED} ${roundsLeft === 1 ? "round" : "rounds"} of changes left`
+                  : "You've used your included changes. Contact us if you'd like more."}
+              </p>
+              {sent !== null && (
+                <p role="status" className="acct-meta">
+                  Change {sent} sent. We&apos;ll update you here.
+                </p>
+              )}
+              <div className="btn-row">
+                <button type="button" className="btn btn--primary" disabled={busy || text.trim().length < REVISION_LIMITS.minText} onClick={() => void requestChanges()}>
+                  {busy ? "Sending…" : "Send changes"}
+                </button>
+                {stage === "preview" && (
+                  <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => setAsking(false)}>
+                    Back
+                  </button>
+                )}
+              </div>
+            </>
           )}
           {error && (
             <p className="field-error" role="alert">
               {error}
             </p>
-          )}
-          <div className="btn-row">
-            <button type="button" className="btn btn--primary" disabled={busy || text.trim().length < REVISION_LIMITS.minText} onClick={() => void requestChanges()}>
-              {busy && !confirming ? "Sending…" : "Send changes"}
-            </button>
-            {stage === "preview" && unfinished === 0 && !confirming && (
-              // Filled, like the main action, so it reads as available even when the change box is empty.
-              <button type="button" className="btn btn--primary" disabled={busy} onClick={() => setConfirming(true)}>
-                Approve this preview
-              </button>
-            )}
-          </div>
-          {confirming && (
-            <div className="build-feedback__confirm">
-              <p className="fine">Approving sends your website for our final checks. Nothing goes public until we&apos;ve approved it too.</p>
-              <div className="btn-row">
-                <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void approve()}>
-                  {busy ? "Sending…" : "Yes, approve"}
-                </button>
-                <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => setConfirming(false)}>
-                  Cancel
-                </button>
-              </div>
-            </div>
           )}
         </>
       )}

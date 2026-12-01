@@ -9,7 +9,7 @@ export const DOMAIN_CHOICES = ["have", "help"] as const;
 export type DomainChoice = (typeof DOMAIN_CHOICES)[number];
 
 /** The stages where the customer has a preview to look at, so the question makes sense. */
-export const DOMAIN_STAGES: readonly Stage[] = ["preview", "changes", "approval", "live"];
+export const DOMAIN_STAGES: readonly Stage[] = ["approval", "live"];
 
 export const DOMAIN_COPY = {
   heading: "Your website address",

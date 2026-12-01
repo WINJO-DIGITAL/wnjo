@@ -11652,7 +11652,7 @@ body:has(.dash-header) .site-footer {
 }
 .steps4 {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -11676,7 +11676,7 @@ body:has(.dash-header) .site-footer {
 .steps4__label {
   font-size: 13px;
   line-height: 1.25;
-  white-space: nowrap;
+  white-space: normal;
   color: var(--color-ink-3);
 }
 .steps4 .is-done .steps4__label,
@@ -17457,4 +17457,42 @@ body:has(.dash-header) {
   line-height: 1.5;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* The review question: one plain line, then Yes or Not yet. */
+.build-feedback__question {
+  margin: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* The web-address question: asked once, plainly, after the customer says yes. */
+.build-domain {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-5);
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+}
+.build-domain__legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+.build-domain__legend + * {
+  clear: both;
+}
+.build-domain p {
+  margin: 0;
 }
