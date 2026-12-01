@@ -31,12 +31,15 @@ export default function WinjoDispatchPage() {
               </h1>
               <p className="tile__line">Website, booking system and operator app for transfer and private hire firms.</p>
               <div className="tile__ctas">
-                <Link href="/contact?topic=booking-software" className="btn btn--primary">
-                  Request a demo
+                <a href="https://winjo-dispatch.vercel.app/signup" className="btn btn--primary">
+                  Sign up for Dispatch
                   <ArrowRight />
-                </Link>
+                </a>
                 <Link href="#apps" className="btn btn--secondary">
                   See the apps
+                </Link>
+                <Link href="/contact?topic=booking-software" className="btn btn--secondary">
+                  Request a demo
                 </Link>
               </div>
             </div>

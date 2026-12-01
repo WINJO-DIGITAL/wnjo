@@ -75,6 +75,7 @@ export const primaryNav: NavItem[] = [
       primary: [
         { href: "/website-projects", label: "Own your website" },
         { href: "/booking-software", label: "Booking systems" },
+        { href: "/booking-software/dispatch", label: "Winjo Dispatch" },
         { href: "/app-development", label: "Apps & software" },
       ],
       groups: [],
