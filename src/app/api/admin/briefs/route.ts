@@ -217,6 +217,10 @@ export async function POST(request: NextRequest) {
       const { data: moved } = await db.from("website_briefs").update({ stage: "preview" }).eq("id", brief.id).eq("stage", brief.stage).select("id");
       if (Array.isArray(moved) && moved.length) stage = "preview";
     }
+    // A new address answers the changes asked for, so they close here, and the customer can say yes or ask again.
+    if (again) {
+      await db.from("build_revisions").update({ status: "done", response: "We've made the changes. Please have a look.", resolved_at: now }).eq("brief_id", brief.id).in("status", ["open", "in_progress"]);
+    }
     await logEvent(db, staff, brief.id, "preview", { action: "released", kind: "manual", host: new URL(cleaned.url).host });
     if (stage !== brief.stage) await logEvent(db, staff, brief.id, "stage", { from: brief.stage, to: stage, note: "A hand-built website was sent to the customer." });
     const config = notificationMailConfig();
