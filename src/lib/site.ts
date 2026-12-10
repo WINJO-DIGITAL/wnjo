@@ -7,13 +7,38 @@ export const site = {
   name: "WINJO DIGITAL",
   shortName: "WINJO DIGITAL",
   tagline: "Your website. Our responsibility.",
+  /** The homepage title: the brand, then the local search it should be found for. */
+  homeTitle: "WINJO DIGITAL | Web design Blackpool & the Fylde Coast",
   description:
-    "Managed websites from £99 a month, tailored from a sector design, with hosting and care. Website projects are designed from scratch. Rolling monthly, no minimum term.",
+    "Web design in Blackpool and the Fylde Coast. Managed websites from £99 a month with hosting and care, no minimum term, or a bespoke website from £999.",
   locale: "en_GB",
   themeColor: "#F2ECE2",
   /** ICO data protection registration number, registered 12 November 2026. */
   icoRegistrationNumber: "ZC301156",
 } as const;
+
+/**
+ * Where the business is and who it serves, for the footer, structured data, llms.txt and the local pages. The town is
+ * the one already shown in the footer; the founder and the Instagram profile were confirmed by the owner (December 2026).
+ */
+export const local = {
+  town: "Thornton-Cleveleys",
+  nearestCity: "Blackpool",
+  region: "Lancashire",
+  country: "GB",
+  /** Shown as "Thornton-Cleveleys, Blackpool, Lancashire" wherever the address is written out. */
+  addressLine: "Thornton-Cleveleys, Blackpool, Lancashire",
+  /** The middle of Thornton-Cleveleys, to town level only (no street address is published). */
+  geo: { latitude: 53.8737, longitude: -3.0219 },
+  /** Towns and areas served, nearest first. Everywhere else in the UK is served remotely. */
+  areasServed: ["Blackpool", "Thornton-Cleveleys", "Lytham St Annes", "Poulton-le-Fylde", "Fleetwood", "Preston", "Lancashire"],
+  /** Office hours for calls and messages. Confirm against the Google Business Profile if either changes. */
+  openingHours: { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "09:00", closes: "17:30" },
+  founder: { name: "Moss Sirisom", jobTitle: "Founder" },
+} as const;
+
+/** Public social profiles. Only profiles the owner has confirmed belong here. */
+export const socialProfiles: { label: string; href: string }[] = [{ label: "Instagram", href: "https://www.instagram.com/winjodigital/" }];
 
 /**
  * Production origin, e.g. https://example.com. Unset until the domain is confirmed.
@@ -190,6 +215,8 @@ export const footerNav: { title: string; links: NavLink[] }[] = [
       { href: "/website-projects", label: "Website projects" },
       { href: "/booking-software", label: "Booking systems" },
       { href: "/app-development", label: "Apps and software" },
+      { href: "/web-design-blackpool", label: "Web design Blackpool" },
+      { href: "/web-design-fylde-coast", label: "Web design Fylde Coast" },
     ],
   },
   {
@@ -219,3 +246,6 @@ export const contactPhoneHref: string | null = (() => {
   const international = digits.startsWith("+") ? digits : digits.replace(/^0/, "+44");
   return /^\+\d{8,15}$/.test(international) ? `tel:${international}` : null;
 })();
+
+/** The business number in international form (+44…), for structured data. Never shown on the page as digits. */
+export const contactPhoneE164: string | null = contactPhoneHref ? contactPhoneHref.replace(/^tel:/, "") : null;

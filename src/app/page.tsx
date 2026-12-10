@@ -61,7 +61,8 @@ export default function HomePage() {
               <span className="serif-em">Our responsibility.</span>
             </h1>
             <p className="lede rise" style={{ "--i": 2 } as React.CSSProperties}>
-              Design, hosting, updates and support in one monthly plan, with no minimum term.
+              Web design for Blackpool and the Fylde Coast. Design, hosting, updates and support in one monthly plan, with
+              no minimum term.
             </p>
             <div
               className="btn-row rise"
@@ -277,7 +278,9 @@ export default function HomePage() {
         body={
           <>
             Managed from {formatGBP(WEBSITE_PLANS.bronze.monthly)} a month, or own it outright from {formatGBP(ONE_OFF_WEBSITE.from)}.
-            Questions first? <Link href="/faq">Read the FAQ</Link>.
+            Questions first? <Link href="/faq">Read the FAQ</Link>. Based in Thornton-Cleveleys, working with businesses
+            across <Link href="/web-design-blackpool">Blackpool</Link> and{" "}
+            <Link href="/web-design-fylde-coast">the Fylde Coast</Link>.
           </>
         }
       >

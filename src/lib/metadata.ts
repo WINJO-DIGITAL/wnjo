@@ -13,7 +13,7 @@ const shareImage = { url: "/opengraph-image.png", width: 1200, height: 630, alt:
  */
 export function homeMetadata(): Metadata {
   if (!siteUrl()) return {};
-  const title = `${site.name} | Fully managed business websites`;
+  const title = site.homeTitle;
   return {
     alternates: { canonical: "/" },
     openGraph: { type: "website", siteName: site.name, locale: site.locale, title, description: site.description, images: [shareImage], url: "/" },

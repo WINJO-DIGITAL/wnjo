@@ -4,6 +4,7 @@ import { CtaBand } from "@/components/Blocks";
 import { ArrowRight } from "@/components/Icons";
 import { BookingDemo } from "@/components/interactive/BookingDemo";
 import { PhoneFan } from "@/components/interactive/PhoneFan";
+import { ServiceData } from "@/components/ServiceData";
 import { jost } from "@/lib/fonts";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -22,6 +23,7 @@ export const metadata = pageMetadata(
 export default function WinjoDispatchPage() {
   return (
     <>
+      <ServiceData page="booking-software/dispatch" />
       <section className={`tile inverse dispatch-hero ${jost.variable}`} aria-labelledby="dispatch-title">
         <div className="container container--wide">
           <div className="dispatch-hero__layout">

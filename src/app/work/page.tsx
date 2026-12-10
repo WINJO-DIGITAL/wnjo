@@ -64,7 +64,7 @@ export default function WorkPage() {
                       <span>{p.location}</span>
                     </p>
                     <h2 id={`${p.slug}-title`} className="h2 work-row__title">
-                      <Image src={p.logo} alt="" width={44} height={44} sizes="44px" className="work-row__logo" aria-hidden />
+                      <Image src={p.logo} alt={`${p.name} logo`} width={44} height={44} sizes="44px" className="work-row__logo" aria-hidden />
                       {p.name}
                     </h2>
                     <div>

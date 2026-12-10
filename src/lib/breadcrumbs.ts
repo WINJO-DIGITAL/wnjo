@@ -19,6 +19,8 @@ const LABELS: Record<string, string> = {
   "/terms": "Terms",
   "/cookies": "Cookies",
   "/resources": "Resources",
+  "/web-design-blackpool": "Web design Blackpool",
+  "/web-design-fylde-coast": "Web design Fylde Coast",
 };
 
 export type Crumb = { href: string; label: string };

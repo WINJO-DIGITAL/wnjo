@@ -1,6 +1,7 @@
 import { CARE_PLANS, ONE_OFF_TIERS, REFRESH, WEBSITE_PLANS, formatGBP } from "@/lib/pricing";
 import { projects, showsAddress } from "@/lib/projects";
-import { siteUrl } from "@/lib/site";
+import { articles } from "@/lib/articles";
+import { contactPhoneE164, local, siteUrl, socialProfiles } from "@/lib/site";
 
 export const dynamic = "force-static";
 
@@ -16,7 +17,14 @@ export function GET() {
   const text = [
     "# WINJO DIGITAL",
     "",
-    "> A UK web design business based in Thornton-Cleveleys, Lancashire. Managed websites are built on a sector design and tailored to the business, for one monthly payment. Website projects are designed from scratch and bought outright.",
+    `> A web design business based in ${local.addressLine}, serving Blackpool, the Fylde Coast, Lancashire and the rest of the UK. Managed websites are built on a sector design and tailored to the business, for one monthly payment. Website projects are designed from scratch and bought outright.`,
+    "",
+    `For the complete version (every price, service, area served, question and contact detail) see ${base}/llms-full.txt`,
+    "",
+    "## Location and areas served",
+    `- Based in: ${local.addressLine}, United Kingdom`,
+    `- Areas served: ${local.areasServed.join(", ")}, and the rest of the UK remotely`,
+    `- Founder: ${local.founder.name}`,
     "",
     "## Managed websites (monthly, no minimum term)",
     "A sector design tailored to the business, plus hosting, maintenance, updates and support, in one monthly payment. Cancel any time.",
@@ -48,6 +56,19 @@ export function GET() {
     `- [Our work](${base}/work)`,
     `- [Questions](${base}/faq)`,
     `- [Contact](${base}/contact)`,
+    `- [Web design Blackpool](${base}/web-design-blackpool)`,
+    `- [Web design Fylde Coast](${base}/web-design-fylde-coast)`,
+    `- [Winjo Dispatch](${base}/booking-software/dispatch)`,
+    `- [About and founder](${base}/about)`,
+    `- [Full details for AI tools](${base}/llms-full.txt)`,
+    "",
+    "## Guides",
+    ...articles.map((a) => `- [${a.title}](${base}/resources/${a.slug})`),
+    "",
+    "## Contact",
+    `- Enquiries: ${base}/contact`,
+    ...(contactPhoneE164 ? [`- Telephone: ${contactPhoneE164}`] : []),
+    ...socialProfiles.map((p) => `- ${p.label}: ${p.href}`),
     "",
   ].join("\n");
   return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8" } });

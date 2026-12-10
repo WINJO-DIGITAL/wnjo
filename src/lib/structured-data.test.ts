@@ -22,9 +22,14 @@ describe("businessSchema", () => {
     ]);
   });
 
-  it("gives only the town, not a street address or phone number", () => {
+  it("gives the town, the business number and the areas served, but no street address", () => {
     expect(business.address).toEqual({ "@type": "PostalAddress", addressLocality: "Thornton-Cleveleys", addressRegion: "Lancashire", addressCountry: "GB" });
-    expect(JSON.stringify(business)).not.toMatch(/Knoxwood|telephone|07474/);
+    expect(business.telephone).toBe("+447474144600");
+    expect(JSON.stringify(business)).not.toMatch(/Knoxwood|streetAddress/);
+    const areas = (business.areaServed as { name: string }[]).map((a) => a.name);
+    expect(areas).toEqual(["Blackpool", "Thornton-Cleveleys", "Lytham St Annes", "Poulton-le-Fylde", "Fleetwood", "Preston", "Lancashire", "United Kingdom"]);
+    expect(business.sameAs).toContain("https://www.instagram.com/winjodigital/");
+    expect(business.openingHoursSpecification).toHaveLength(1);
   });
 
   it("claims no ratings or reviews", () => {
@@ -48,7 +53,7 @@ describe("faqSchema", () => {
 describe("serviceSchema", () => {
   it("describes each service page and ties it to the business", async () => {
     const { serviceSchema } = await import("./structured-data");
-    for (const page of ["managed-websites", "website-projects", "booking-software", "app-development", "winjo-refresh"] as const) {
+    for (const page of ["managed-websites", "website-projects", "booking-software", "booking-software/dispatch", "app-development", "winjo-refresh", "web-design-blackpool", "web-design-fylde-coast"] as const) {
       const schema = serviceSchema("https://winjodigital.co.uk/", page);
       expect(schema["@type"]).toBe("Service");
       expect(schema.url).toBe(`https://winjodigital.co.uk/${page}`);
@@ -67,5 +72,17 @@ describe("serviceSchema", () => {
     expect(prices("winjo-refresh")).toEqual([WEBSITE_PLANS.bronze.monthly, WEBSITE_PLANS.silver.monthly, WEBSITE_PLANS.gold.monthly]);
     expect(prices("booking-software")).toEqual([]);
     expect(prices("app-development")).toEqual([]);
+  });
+});
+
+describe("organizationSchema", () => {
+  it("describes the company and names its founder", async () => {
+    const { organizationSchema } = await import("./structured-data");
+    const [org, person] = organizationSchema("https://winjodigital.co.uk");
+    expect(org["@type"]).toBe("Organization");
+    expect(org.founder).toEqual({ "@id": "https://winjodigital.co.uk/about#founder" });
+    expect(person["@type"]).toBe("Person");
+    expect(person.name).toBe("Moss Sirisom");
+    expect(person.worksFor).toEqual({ "@id": "https://winjodigital.co.uk/#organization" });
   });
 });

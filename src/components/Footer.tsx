@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { contactPhoneHref, footerNav, site } from "@/lib/site";
+import { contactPhoneHref, footerNav, local, site, socialProfiles } from "@/lib/site";
 import { Logo } from "./Logo";
 
 export function Footer() {
@@ -12,7 +12,9 @@ export function Footer() {
               <Logo />
             </Link>
             <p>{site.tagline}</p>
-            <p className="site-footer__place">Based in Thornton-Cleveleys, Lancashire.</p>
+            <p className="site-footer__place">
+              Based in {local.town}, {local.nearestCity}. Web design across the Fylde Coast and Lancashire.
+            </p>
             {/* Contact without showing the details: a call button when the number is set, and the enquiry form for email. */}
             <ul role="list" className="site-footer__contact" aria-label="Contact WINJO DIGITAL">
               {contactPhoneHref && (
@@ -23,6 +25,14 @@ export function Footer() {
               <li>
                 <Link href="/contact?topic=other">Email us</Link>
               </li>
+              {socialProfiles.map((p) => (
+                <li key={p.href}>
+                  <a href={p.href} target="_blank" rel="noopener noreferrer me">
+                    {p.label}
+                    <span className="visually-hidden"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
           {footerNav.map((group) => (
