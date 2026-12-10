@@ -26,7 +26,7 @@ const url = siteUrl();
 export const metadata: Metadata = {
   ...(url && { metadataBase: new URL(url) }),
   title: {
-    default: `${site.name} | Fully managed business websites`,
+    default: site.homeTitle,
     template: `%s | ${site.name}`,
   },
   description: site.description,
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     type: "website",
     siteName: site.name,
     locale: site.locale,
-    title: `${site.name} | Fully managed business websites`,
+    title: site.homeTitle,
     description: site.description,
   },
   twitter: { card: "summary_large_image" },

@@ -109,8 +109,8 @@ export default function AppDevelopmentPage() {
       <section className="section--tight">
         <div className="container container--wide">
           <Link href="/booking-software" className="apps-booking">
-            <span className="app-phone apps-booking__phone">
-              <Image src={opBookings} alt="" sizes="96px" placeholder="blur" />
+            <span className="app-phone apps-booking__phone" aria-hidden="true">
+              <Image src={opBookings} alt="Booking software operator app showing the day's bookings" sizes="96px" placeholder="blur" />
             </span>
             <span>
               <b>Taking bookings?</b>

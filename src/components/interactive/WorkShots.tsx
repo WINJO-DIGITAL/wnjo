@@ -33,7 +33,7 @@ export function WorkShots({ name, href, shots, sizes }: { name: string; href: st
       <div ref={track} className="work-shots__track" onScroll={sync}>
         {shots.map((s, i) => (
           <Link key={i} href={href} className="work-shots__slide" tabIndex={-1} aria-hidden="true">
-            <Image src={s.src} alt="" sizes={sizes} placeholder="blur" className="work-tile__shot" style={{ objectPosition: `50% ${s.top}%` }} />
+            <Image src={s.src} alt={`The ${name} website, picture ${i + 1} of ${shots.length}`} sizes={sizes} placeholder="blur" className="work-tile__shot" style={{ objectPosition: `50% ${s.top}%` }} />
           </Link>
         ))}
       </div>

@@ -64,7 +64,7 @@ export function PhoneFan() {
                 if (!swiped.current && pos !== 0) setFront(i);
               }}
             >
-              <Image src={s.src} alt="" sizes="(min-width: 64rem) 320px, 45vw" placeholder="blur" draggable={false} />
+              <Image src={s.src} alt={s.alt} sizes="(min-width: 64rem) 320px, 45vw" placeholder="blur" draggable={false} />
             </button>
           );
         })}

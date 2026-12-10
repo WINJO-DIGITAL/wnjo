@@ -192,7 +192,7 @@ export function BookingDemo() {
                 <span className="bd-status__icons" />
               </div>
               <div className="bd-head">
-                <Image src={evLogo} alt="" width={28} height={28} />
+                <Image src={evLogo} alt="EV Exec logo" width={28} height={28} />
                 <span>
                   EV EXEC<small>Exclusive · Executive · Electric</small>
                 </span>
@@ -345,9 +345,9 @@ export function BookingDemo() {
 
         <div className="app-phone bd__phone bd__phone--ops" aria-hidden="true">
           <div className="bd__screen">
-            <Image src={opBookings} alt="" sizes="(min-width: 64rem) 240px, 40vw" placeholder="blur" />
+            <Image src={opBookings} alt="Operator app, Bookings: upcoming transfers by day with pickup, drop-off, price, driver and status" sizes="(min-width: 64rem) 240px, 40vw" placeholder="blur" />
             <div className={`bd-ping${s.ping ? " is-in" : ""}`}>
-              <Image src={evLogo} alt="" width={24} height={24} />
+              <Image src={evLogo} alt="EV Exec logo" width={24} height={24} />
               <span>
                 <span className="bd-ping__app">
                   EV Exec Ops <span>now</span>

@@ -4,7 +4,8 @@ import { PhoneFrame } from "@/components/Devices";
 import { pageMetadata } from "@/lib/metadata";
 import { ONE_OFF_TIERS, formatGBP } from "@/lib/pricing";
 import { projects } from "@/lib/projects";
-import { site } from "@/lib/site";
+import { local, site, siteUrl } from "@/lib/site";
+import { jsonLd, organizationSchema } from "@/lib/structured-data";
 
 export const metadata = pageMetadata(
   "/about",
@@ -81,8 +82,10 @@ function StandardDemo({ kind }: { kind: (typeof standards)[number][2] }) {
 }
 
 export default function AboutPage() {
+  const schema = organizationSchema(siteUrl() ?? "https://winjodigital.co.uk");
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />
       <PageHero
         eyebrow={`About ${site.name}`}
         title={<>We don&apos;t hand over and disappear.</>}
@@ -124,6 +127,37 @@ export default function AboutPage() {
                 <PhoneFrame key={p.slug} src={p.mobile} alt={`The ${p.name} website on a phone`} sizes="160px" />
               ))}
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Who runs it, and where: the founder named in the structured data above. */}
+      <section className="section section--ruled" aria-labelledby="founder-title">
+        <div className="container container--wide">
+          <SectionHead eyebrow="Who you deal with" title={<span id="founder-title">One person, start to finish.</span>} split>
+            <p>No account managers or hand-offs.</p>
+          </SectionHead>
+          <div className="home-ways" data-reveal>
+            <article className="home-way">
+              <h3 className="home-way__name">{local.founder.name}</h3>
+              <p className="home-way__text">
+                {local.founder.jobTitle} of {site.name}. Designs, builds and looks after every website, from {local.town} on the
+                Fylde Coast.
+              </p>
+              <Link href="/contact" className="arrow-link">
+                Talk to Moss
+              </Link>
+            </article>
+            <article className="home-way">
+              <h3 className="home-way__name">Local to the Fylde Coast</h3>
+              <p className="home-way__text">
+                Websites for businesses in Blackpool, Lytham St Annes, Fleetwood, Poulton-le-Fylde and Preston, and across the
+                UK.
+              </p>
+              <Link href="/web-design-blackpool" className="arrow-link">
+                Web design in Blackpool
+              </Link>
+            </article>
           </div>
         </div>
       </section>
